@@ -18,7 +18,7 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
 
   const items = useMemo(() => {
     const t = q.toLowerCase().trim();
-    const mods = ALL_NAV.filter((n) => !t || n.label.toLowerCase().includes(t)).map((n) => ({ kind: "nav" as const, label: n.label, href: n.href, icon: n.icon, locked: moduleAccess(n.id) === "none" }));
+    const mods = ALL_NAV.filter((n) => moduleAccess(n.id) !== "none" && (!t || n.label.toLowerCase().includes(t))).map((n) => ({ kind: "nav" as const, label: n.label, href: n.href, icon: n.icon, locked: moduleAccess(n.id) === "none" }));
     const qs = SUGGESTED.filter((s) => !t || s.toLowerCase().includes(t)).map((s) => ({ kind: "ask" as const, label: s, href: `/reishi?q=${encodeURIComponent(s)}` }));
     const free = t && !qs.length ? [{ kind: "ask" as const, label: `Preguntarle a Reishi: «${q}»`, href: `/reishi?q=${encodeURIComponent(q)}` }] : [];
     return [...free, ...qs, ...mods];

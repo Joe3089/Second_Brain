@@ -146,6 +146,7 @@ export function Kpi({
   tone = "neutral",
   sourceId,
   locked,
+  action,
 }: {
   label: string;
   value: number;
@@ -157,6 +158,8 @@ export function Kpi({
   tone?: "neutral" | "gold" | "danger";
   sourceId?: string;
   locked?: boolean;
+  /** Acción opcional bajo el valor, por ejemplo ver el detalle */
+  action?: React.ReactNode;
 }) {
   return (
     <div className="card card-hover relative h-full overflow-hidden p-4">
@@ -189,6 +192,7 @@ export function Kpi({
           <SourceChip id={sourceId} compact />
         </div>
       )}
+      {action && !locked && <div className="mt-3">{action}</div>}
     </div>
   );
 }

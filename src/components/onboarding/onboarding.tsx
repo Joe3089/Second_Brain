@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { PERMISSIONS, RESOURCES, ROLES, roleById } from "@/lib/data/roles";
 import { useStore } from "@/lib/store";
-import type { RoleId } from "@/lib/types";
+import type { NotifyLevel, RoleId } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const PHASES = ["Tu rol", "A · Entrevista", "B · Fuentes y permisos", "C · Tu primer día"];
@@ -21,9 +21,9 @@ const PHASES = ["Tu rol", "A · Entrevista", "B · Fuentes y permisos", "C · Tu
 const QUESTIONS = [
   { q: "¿Qué necesitas tener claro cada semana?", options: ["Liquidez y caja", "Cartera vencida", "Desviaciones de presupuesto", "Preparar el comité"], multi: true },
   { q: "¿Qué pregunta te hacen una y otra vez y te interrumpe?", options: ["¿Ya pagó tal cliente?", "¿Cuánta caja tenemos?", "¿Qué precio le dimos?", "¿Quién aprobó este pago?"], multi: true },
-  { q: "¿Qué señal debería alertarte primero?", options: ["Caja bajo $10,000", "Mora mayor a 15 días", "Tarifa fuera de contrato", "Factura duplicada"], multi: true },
+  { q: "¿Qué señal debería alertarte primero?", options: ["Caja bajo $10,000", "Mora mayor a 15 días", "Tarifa fuera de contrato", "Factura duplicada"], multi: false, note: "Elige una sola: será tu prioridad 1. Reishi sigue vigilando las demás, pero te las muestra después." },
   { q: "¿Qué puede preparar Reishi por su cuenta?", options: ["Borradores de cobro", "Informes y actas", "Comparar documentos", "Proyecciones de caja"], multi: true, note: "Enviar correos, pagar o cambiar condiciones siempre requiere tu aprobación. Eso no se puede desactivar." },
-  { q: "¿Qué no debe ver tu rol ni compartirse con otras áreas?", options: ["Nómina", "Cuentas bancarias", "Márgenes por cliente", "Mi Human OS"], multi: true, note: "Human OS queda aislado para todos los agentes empresariales." },
+  { q: "¿Cuándo quieres que Reishi te interrumpa?", options: ["Solo alertas críticas", "Críticas y advertencias", "Todas las señales"], multi: false, note: "Lo que puede ver tu rol no se elige aquí: lo define el administrador y Amanita lo aplica. Human OS queda aislado para todos los agentes empresariales." },
 ];
 
 const CONNECTORS = [
@@ -64,14 +64,26 @@ const DAY1: Record<RoleId, { title: string; detail: string; tag: string; href: s
   ],
 };
 
+/** El nonce remonta el flujo al reiniciar la demo: Next 16 conserva el estado de rutas ya visitadas */
 export function Onboarding() {
+  const { resetNonce } = useStore();
+  return <OnboardingFlow key={resetNonce} />;
+}
+
+const NOTIFY_MAP: Record<string, NotifyLevel> = {
+  "Solo alertas críticas": "critica",
+  "Críticas y advertencias": "advertencia",
+  "Todas las señales": "informativa",
+};
+
+function OnboardingFlow() {
   const router = useRouter();
   const reduce = useReducedMotion();
   const { ready, onboarded, completeOnboarding } = useStore();
   const [phase, setPhase] = useState(0);
   const [role, setRole] = useState<RoleId>("director");
   const [qi, setQi] = useState(0);
-  const [answers, setAnswers] = useState<Record<number, string[]>>({ 0: ["Liquidez y caja", "Cartera vencida"], 4: ["Mi Human OS"] });
+  const [answers, setAnswers] = useState<Record<number, string[]>>({ 0: ["Liquidez y caja", "Cartera vencida"], 2: ["Caja bajo $10,000"], 4: ["Críticas y advertencias"] });
   const [conn, setConn] = useState<Record<string, boolean>>({ gmail: true, drive: true, sheets: true, whatsapp: true, calendar: true, slack: false, contable: true });
   const [scan, setScan] = useState(0);
 
@@ -93,11 +105,12 @@ export function Onboarding() {
   const toggleAnswer = (opt: string) =>
     setAnswers((a) => {
       const cur = a[qi] ?? [];
+      if (!QUESTIONS[qi].multi) return { ...a, [qi]: [opt] };
       return { ...a, [qi]: cur.includes(opt) ? cur.filter((x) => x !== opt) : [...cur, opt] };
     });
 
   const finish = () => {
-    completeOnboarding(role);
+    completeOnboarding(role, { notifyLevel: NOTIFY_MAP[answers[4]?.[0] ?? ""] ?? "advertencia", topSignal: answers[2]?.[0] ?? "Caja bajo $10,000" });
     router.push("/dashboard");
   };
 
@@ -186,14 +199,18 @@ export function Onboarding() {
                     </motion.div>
                   </AnimatePresence>
                 </div>
-                <div className="mt-5 flex flex-wrap gap-2 pl-14">
+                <div className="mt-3 pl-14 font-mono text-[10px] uppercase tracking-wider text-ink-faint">{QUESTIONS[qi].multi ? "Puedes elegir varias" : "Elige una"}</div>
+                <div className="mt-2 flex flex-wrap gap-2 pl-14" role={QUESTIONS[qi].multi ? "group" : "radiogroup"} aria-label={QUESTIONS[qi].q}>
                   {QUESTIONS[qi].options.map((o) => {
                     const on = (answers[qi] ?? []).includes(o);
+                    const single = !QUESTIONS[qi].multi;
                     return (
                       <button
                         key={o}
                         onClick={() => toggleAnswer(o)}
-                        aria-pressed={on}
+                        role={single ? "radio" : undefined}
+                        aria-checked={single ? on : undefined}
+                        aria-pressed={single ? undefined : on}
                         className={cn("rounded-full border px-3.5 py-2 text-sm transition-all", on ? "border-moss bg-moss text-canvas" : "border-line-strong text-ink-soft hover:border-moss-deep hover:text-ink")}
                       >
                         {on && <Check className="-ml-0.5 mr-1 inline size-3.5" />}
@@ -211,7 +228,7 @@ export function Onboarding() {
                   <Button variant="ghost" onClick={() => (qi === 0 ? setPhase(0) : setQi(qi - 1))}>
                     <ArrowLeft /> Atrás
                   </Button>
-                  <Button onClick={() => (qi < QUESTIONS.length - 1 ? setQi(qi + 1) : setPhase(2))}>
+                  <Button disabled={!QUESTIONS[qi].multi && !answers[qi]?.length} onClick={() => (qi < QUESTIONS.length - 1 ? setQi(qi + 1) : setPhase(2))}>
                     {qi < QUESTIONS.length - 1 ? "Siguiente" : "Mapear fuentes"} <ArrowRight />
                   </Button>
                 </div>
@@ -243,7 +260,7 @@ export function Onboarding() {
                         <AgentAvatar agent="amanita" size={36} />
                         <div>
                           <div className="text-sm font-semibold text-ink">Permisos para {r.label}</div>
-                          <div className="text-[11px] text-ink-faint">Amanita los aplica antes de recuperar datos</div>
+                          <div className="text-[11px] text-ink-faint">Definidos por el administrador. Amanita los aplica antes de recuperar datos</div>
                         </div>
                       </div>
                       <ul className="mt-3 grid grid-cols-1 gap-1 text-xs">
@@ -259,6 +276,9 @@ export function Onboarding() {
                           );
                         })}
                       </ul>
+                      <p className="mt-3 flex items-start gap-1.5 text-[11px] text-ink-faint">
+                        <Lock className="mt-0.5 size-3 shrink-0 text-gold" /> Solo lectura. Para cambiar un nivel de acceso, el administrador lo ajusta en la matriz de permisos y Amanita lo registra.
+                      </p>
                     </div>
                     <div className="card p-4">
                       {scan === 0 ? (
@@ -334,7 +354,10 @@ export function Onboarding() {
                   <div className="flex items-center gap-2 text-sm text-ink-soft">
                     <Lock className="size-4 text-gold" /> Nada se envía ni se paga sin tu sí. Todo pasa por la Bandeja.
                   </div>
-                  <Button className="h-10" onClick={finish}>Entrar a mi espacio <ArrowRight /></Button>
+                  <div className="flex w-full gap-2 sm:w-auto">
+                    <Button variant="ghost" className="h-10" onClick={() => setPhase(2)}><ArrowLeft /> Atrás</Button>
+                    <Button className="h-10 flex-1 sm:flex-none" onClick={finish}>Entrar a mi espacio <ArrowRight /></Button>
+                  </div>
                 </div>
               </motion.section>
             )}

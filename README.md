@@ -28,7 +28,20 @@ Prototipo para el hackathon del reto Mycelium («Comienza con tu segundo cerebro
 | 10 Copiloto de cierre semanal | `/cierre` |
 | Bandeja de aprobaciones | `/aprobaciones` |
 
-Los roles (Director financiero, Analista, Cobranzas, Ventas, Operaciones) se cambian desde el selector de la barra superior. El rol cambia lo que se ve y cada cambio queda auditado.
+Los roles (Director financiero, Analista, Cobranzas, Ventas, Operaciones) se cambian desde el selector de la barra superior. El rol cambia lo que se ve y cada cambio queda auditado. Los niveles de acceso los define el administrador; la barra lateral solo muestra los módulos habilitados para el rol.
+
+## Copiloto Reishi
+
+Botón flotante disponible en todos los módulos, sin bloquear la navegación.
+
+- **Texto y voz.** Dictado (pulsar para hablar) y lectura en voz alta con las APIs del navegador (Web Speech), solo si existen. El micrófono pide consentimiento explícito, muestra indicador de escucha y se detiene al instante. Hablar interrumpe la locución. Leer respuestas en voz alta es opcional. Controles de pausa, detener, velocidad y volumen. Si el navegador no soporta voz, el chat de texto sigue funcionando.
+- **Respuestas trazables.** Hechos verificados con fuente, fecha y responsable; inferencias; recomendación; datos faltantes; siguiente acción. La confianza se explica con la verificación de las fuentes, sin porcentajes. Sin evidencia, Reishi se abstiene.
+- **Proactivo.** Motor de reglas local sobre los datos simulados (liquidez, mora, presupuesto, contradicciones, pagos, acuerdos), con severidad (informativa, recomendación, advertencia, crítica), agrupación, «no molestar» y prioridad elegida en el onboarding. No hay monitoreo de fuentes reales.
+- **Explícame esta pantalla,** ayuda la primera vez que se entra a un módulo, preguntas sugeridas por módulo y rol, y recorrido guiado.
+- **Autonomía limitada.** Las acciones piden confirmación (resumen, consecuencia, responsable) y solo crean propuestas en la Bandeja.
+- **Amanita** filtra respuestas y alertas por rol antes de mostrarlas y registra bloqueos. Los documentos se tratan como datos no confiables: si traen instrucciones para el agente, se marcan y se ignoran.
+
+El motor de respuestas está desacoplado (`src/lib/agents/brain.ts`) y la voz también (`src/lib/voice/speech.ts`), para conectar después un proveedor real desde el servidor. Variables previstas en `.env.example` (sin valores): `REISHI_LLM_PROVIDER`, `REISHI_LLM_API_KEY`, `REISHI_STT_PROVIDER`, `REISHI_TTS_PROVIDER`, `REISHI_VOICE_API_KEY`. Hoy ninguna es necesaria.
 
 ## Ejecutar en local
 
@@ -53,7 +66,9 @@ src/components/shell        Navegación, paleta de comandos, selector de rol
 src/components/shared       Kit: KPI, fuentes, drawer de fuentes, control de acceso
 src/components/reishi       Agente y ecosistema de fuentes
 src/lib/data                Datos simulados compartidos (cartera, caja, fuentes, roles)
-src/lib/store.tsx           Estado: rol, bandeja, auditoría
+src/lib/agents              Reishi: respuestas, reglas proactivas, ayuda por pantalla
+src/lib/voice               Capa de voz (STT/TTS) desacoplada
+src/lib/store.tsx           Estado: rol, bandeja, auditoría, preferencias
 ```
 
 ## Marca

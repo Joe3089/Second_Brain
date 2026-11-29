@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
+  Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, ComposedChart, LabelList, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
 import { useReducedMotion } from "motion/react";
 
@@ -66,7 +66,7 @@ export function CashProjectionChart({ data, threshold, height = 260 }: { data: {
   const reduce = useReducedMotion();
   return (
     <ResponsiveContainer width="100%" height={height}>
-      <ComposedChart data={data} margin={{ top: 12, right: 12, left: -12, bottom: 0 }}>
+      <ComposedChart data={data} margin={{ top: 26, right: 16, left: -12, bottom: 0 }}>
         <CartesianGrid stroke={C.line} vertical={false} />
         <XAxis dataKey="label" {...axis} />
         <YAxis {...axis} tickFormatter={money} width={52} domain={[0, "auto"]} />
@@ -89,21 +89,34 @@ export function CashProjectionChart({ data, threshold, height = 260 }: { data: {
           )}
           isAnimationActive={!reduce}
           animationDuration={1400}
-        />
+        >
+          {/* Valor visible de cada punto del saldo */}
+          <LabelList dataKey="balance" position="top" offset={10} formatter={(v: unknown) => money(Number(v))} style={{ fill: C.cream, fontSize: 10, fontFamily: "var(--font-jetbrains)" }} />
+        </Line>
       </ComposedChart>
     </ResponsiveContainer>
   );
 }
 
+/** Ticks cada 10 % que siempre incluyen 0 y la línea de tolerancia del 10 % */
+function deviationTicks(values: number[]) {
+  const lo = Math.min(0, Math.floor(Math.min(...values) / 10) * 10);
+  const hi = Math.max(10, Math.ceil(Math.max(...values) / 10) * 10);
+  const ticks: number[] = [];
+  for (let t = lo; t <= hi; t += 10) ticks.push(t);
+  return { domain: [lo, hi] as [number, number], ticks };
+}
+
 export function DeviationBars({ data }: { data: { category: string; deviation: number }[] }) {
   const reduce = useReducedMotion();
+  const { domain, ticks } = deviationTicks(data.map((d) => d.deviation));
   return (
     <ResponsiveContainer width="100%" height={Math.max(180, data.length * 38)}>
-      <BarChart data={data} layout="vertical" margin={{ top: 0, right: 16, left: 8, bottom: 0 }}>
+      <BarChart data={data} layout="vertical" margin={{ top: 0, right: 44, left: 8, bottom: 0 }}>
         <CartesianGrid stroke={C.line} horizontal={false} />
-        <XAxis type="number" {...axis} tickFormatter={(v) => `${v}%`} />
+        <XAxis type="number" {...axis} domain={domain} ticks={ticks} allowDataOverflow={false} tickFormatter={(v) => `${v}%`} />
         <YAxis type="category" dataKey="category" {...axis} width={100} />
-        <ReferenceLine x={0} stroke="#3E3B34" />
+        <ReferenceLine x={0} stroke={C.cream} strokeOpacity={0.5} />
         <ReferenceLine x={10} stroke={C.danger} strokeDasharray="4 4" />
         <Tooltip
           cursor={{ fill: "rgba(168,181,154,0.06)" }}
@@ -119,6 +132,7 @@ export function DeviationBars({ data }: { data: { category: string; deviation: n
           {data.map((d) => (
             <Cell key={d.category} fill={d.deviation > 10 ? C.danger : d.deviation > 0 ? C.gold : C.moss} />
           ))}
+          <LabelList dataKey="deviation" position="right" formatter={(v: unknown) => `${Number(v) > 0 ? "+" : ""}${Number(v).toFixed(1)}%`} style={{ fill: C.cream, fontSize: 10, fontFamily: "var(--font-jetbrains)" }} />
         </Bar>
       </BarChart>
     </ResponsiveContainer>

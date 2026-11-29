@@ -9,6 +9,7 @@ import { PageHeader, SimulatedTag, SourceChip } from "@/components/shared/kit";
 import { Button } from "@/components/ui/button";
 import { RESOURCES, roleById } from "@/lib/data/roles";
 import { REISHI_ANSWERS, STAGES, SUGGESTED, matchAnswer, type ReishiAnswer } from "@/lib/data/reishi";
+import { explainConfidence } from "@/lib/agents/brain";
 import { useStore } from "@/lib/store";
 import type { ModuleId } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -269,7 +270,7 @@ function Answer({ turn, proposed, onPropose, onAsk }: { turn: Turn; proposed: Re
       <motion.div variants={{ h: { opacity: 0, y: 6 }, s: { opacity: 1, y: 0 } }} className="rounded-2xl border border-line-strong bg-surface p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 text-xs font-medium text-signal"><Check className="size-3.5" /> Respuesta lista · {a.sourcesScanned} fuentes revisadas</span>
-          <Confidence value={a.confidence} />
+          <Confidence text={explainConfidence(a)} />
         </div>
         <p className="mt-2 text-[15px] font-medium leading-relaxed text-ink">{a.headline}</p>
       </motion.div>
@@ -325,14 +326,7 @@ function Answer({ turn, proposed, onPropose, onAsk }: { turn: Turn; proposed: Re
   );
 }
 
-function Confidence({ value }: { value: number }) {
-  return (
-    <span className="flex items-center gap-2 text-xs text-ink-faint">
-      Confianza
-      <span className="h-1.5 w-16 overflow-hidden rounded-full bg-line">
-        <motion.span className="block h-full bg-moss" initial={{ width: 0 }} animate={{ width: `${value}%` }} transition={{ duration: 0.8 }} />
-      </span>
-      <span className="num font-mono text-ink">{value} %</span>
-    </span>
-  );
+/** Confianza explicada con la verificación de las fuentes, sin porcentajes arbitrarios */
+function Confidence({ text }: { text: string }) {
+  return <span className="max-w-sm text-right text-xs text-ink-faint">Confianza {text.charAt(0).toLowerCase() + text.slice(1)}</span>;
 }

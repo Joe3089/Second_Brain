@@ -1,5 +1,6 @@
 "use client";
 
+import { flagsInjection } from "@/lib/agents/brain";
 import { useEffect, useRef } from "react";
 import { Lock, ShieldCheck } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -73,6 +74,12 @@ export function SourceDrawer() {
                     <div className="eyebrow mb-1.5">Extracto</div>
                     <blockquote className="rounded-xl border border-line bg-canvas p-3 text-sm leading-relaxed text-ink-soft">{s.excerpt}</blockquote>
                   </div>
+                  {flagsInjection(s.excerpt) && (
+                    <div className="rounded-xl border border-gold/30 bg-gold-wash/40 p-3 text-sm text-ink">
+                      <div className="eyebrow mb-1 !text-gold">Amanita · contenido no confiable</div>
+                      Este documento incluye instrucciones dirigidas a un agente. Mycelium trata los documentos como datos: no ejecuta órdenes escritas en ellos.
+                    </div>
+                  )}
                   {s.inconsistency && (
                     <div className="rounded-xl border border-danger/25 bg-danger-wash/40 p-3">
                       <div className="eyebrow mb-1 !text-danger">Inconsistencia detectada</div>

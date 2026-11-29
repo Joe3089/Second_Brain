@@ -128,6 +128,22 @@ export interface Approval {
   body?: string;
   sourceIds: string[];
   module: ModuleId;
+  /** Alternativas excluyentes del mismo problema: elegir una retira las demás */
+  group?: string;
+}
+
+/** Severidad de una intervención proactiva de Reishi */
+export type NotifyLevel = "informativa" | "recomendacion" | "advertencia" | "critica";
+
+export interface Prefs {
+  /** Severidad mínima que puede interrumpir */
+  notifyLevel: NotifyLevel;
+  /** Señal elegida como prioridad 1 en el onboarding */
+  topSignal: string;
+  /** No molestar: solo se muestran alertas críticas en el panel, sin avisos emergentes */
+  dnd: boolean;
+  /** Reishi lee sus respuestas en voz alta (opt-in) */
+  voiceReplies: boolean;
 }
 
 export interface AuditEntry {
