@@ -45,9 +45,9 @@ const Ctx = createContext<Store | null>(null);
 const DEFAULT_PREFS: Prefs = { notifyLevel: "advertencia", topSignal: "Caja bajo $10,000", dnd: false, voiceReplies: false };
 const LS = "mycelium-finance-demo-v1";
 
-// Semilla temporal para no repetir IDs tras recargar con estado persistido
-let seq = Math.floor(Date.now() / 1000) % 90000;
-const uid = (p: string) => `${p}-${++seq}`;
+// IDs únicos aunque se recargue con estado persistido: no chocan con los datos iniciales (APR-199 a APR-204)
+let seq = 0;
+const uid = (p: string) => `${p}-${Date.now().toString(36).slice(-5).toUpperCase()}${(++seq).toString(36).toUpperCase()}`;
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);

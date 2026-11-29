@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { BellOff, ChevronDown, Compass, HelpCircle, MessageSquare, Siren, X } from "lucide-react";
 import { toast } from "sonner";
@@ -42,35 +42,36 @@ export function Copilot() {
   const signals = useMemo(() => detectSignals(can, prefs.topSignal).filter((s) => !dismissed[s.id]), [can, prefs.topSignal, dismissed]);
   const interrupting = signals.filter((s) => LEVEL_ORDER[s.level] >= LEVEL_ORDER[prefs.notifyLevel]);
 
-  // Intervención proactiva: un solo aviso agrupado por rol y sesión, respetando "no molestar"
-  const lastRole = useRef<string | null>(null);
-  useEffect(() => {
-    if (lastRole.current === role) return;
-    lastRole.current = role;
-    if (prefs.dnd || !interrupting.length) return;
-    let seen: string[] = [];
-    try {
-      seen = JSON.parse(sessionStorage.getItem(NOTIFIED) ?? "[]");
-    } catch {
-      /* sin historial */
-    }
-    const fresh = interrupting.filter((s) => !seen.includes(`${role}:${s.id}`));
-    if (!fresh.length) return;
-    sessionStorage.setItem(NOTIFIED, JSON.stringify([...seen, ...fresh.map((s) => `${role}:${s.id}`)]));
-    const top = fresh[0];
-    const t = setTimeout(
-      () =>
-        toast(fresh.length === 1 ? `Reishi detectó: ${top.title}` : `Reishi detectó ${fresh.length} señales`, {
-          description: `${LEVEL_LABEL[top.level]}${top.priority ? " · tu prioridad 1" : ""}. ${top.mode === "full" ? top.what : top.summary}`,
-          action: { label: "Ver alertas", onClick: () => { setOpen(true); setTab("alertas"); } },
-          duration: 8000,
-        }),
-      1200,
-    );
-    return () => clearTimeout(t);
-  }, [role, prefs.dnd, interrupting]);
+  // La ayuda de primera visita y el aviso proactivo nunca se muestran a la vez:
+  // el aviso espera a que la persona cierre la ayuda o el recorrido.
+  const helpPending = !seenHelp[mod] && moduleAccess(mod) !== "none";
+  const firstVisit = helpPending && !open && !tour;
 
-  const firstVisit = !seenHelp[mod] && !open && !tour && moduleAccess(mod) !== "none";
+  // Intervención proactiva: un solo aviso agrupado por rol y sesión, respetando "no molestar"
+  const interruptKey = interrupting.map((s) => s.id).join(",");
+  useEffect(() => {
+    if (prefs.dnd || !interruptKey || helpPending || tour) return;
+    const t = setTimeout(() => {
+      let seen: string[] = [];
+      try {
+        seen = JSON.parse(sessionStorage.getItem(NOTIFIED) ?? "[]");
+      } catch {
+        /* sin historial */
+      }
+      const fresh = interrupting.filter((s) => !seen.includes(`${role}:${s.id}`));
+      if (!fresh.length) return;
+      sessionStorage.setItem(NOTIFIED, JSON.stringify([...seen, ...fresh.map((s) => `${role}:${s.id}`)]));
+      const top = fresh[0];
+      toast(fresh.length === 1 ? `Reishi detectó: ${top.title}` : `Reishi detectó ${fresh.length} señales`, {
+        description: `${LEVEL_LABEL[top.level]}${top.priority ? " · tu prioridad 1" : ""}. ${top.mode === "full" ? top.what : top.summary}`,
+        action: { label: "Ver alertas", onClick: () => { setOpen(true); setTab("alertas"); } },
+        duration: 8000,
+      });
+    }, 1200);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [role, prefs.dnd, interruptKey, helpPending, tour]);
+
 
   const ask = (q: string) => {
     setOpen(true);

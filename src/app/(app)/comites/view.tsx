@@ -40,6 +40,23 @@ function Comites() {
     STEPS.forEach((_, i) => setTimeout(() => setStep(i + 1), 650 * (i + 1)));
   };
 
+  // Texto completo del informe: se adjunta a la propuesta para revisarlo en la Bandeja
+  const reportBody = [
+    `Informe para el comité del ${fmtDate(COMMITTEE.date)}`,
+    "",
+    "1. Cartera",
+    `Cartera vencida de ${usd(overdueTotal)} (+21 % vs semana 47). Casa Verde incumplió su promesa del 25 nov. Café Altura opera con 45 días no aprobados.`,
+    "",
+    "2. Caja",
+    `Ingresos ${usd(WEEK_CLOSE.current.inflow)} y egresos ${usd(WEEK_CLOSE.current.outflow)} esta semana. En ${s51.week} el saldo proyectado es ${usd(s51.balance)}, bajo el umbral de ${usd(CASH_THRESHOLD)}.`,
+    "",
+    "3. Presupuesto y proveedores",
+    `Transporte +18.9 % y empaques +20 %. Pagos pendientes por ${usd(pendingPaymentsTotal)}, uno posiblemente duplicado.`,
+    "",
+    "4. Decisiones que se piden",
+    ...COMMITTEE.agenda.filter((a) => a.decision && included[a.id]).map((a) => `• ${a.title}`),
+  ].join("\n");
+
   return (
     <div>
       <PageHeader
@@ -171,7 +188,7 @@ function Comites() {
                 <Button
                   disabled={sent}
                   onClick={() => {
-                    propose({ title: `Informe del comité financiero ${fmtDate(COMMITTEE.date)}`, kind: "informe", agent: "Reishi", responsible: "Martín Salazar", summary: "Informe con cartera, caja, presupuestos y decisiones solicitadas. Se comparte solo tras aprobación.", sourceIds: allDocs.slice(0, 5), module: "comites" });
+                    propose({ title: `Informe del comité financiero ${fmtDate(COMMITTEE.date)}`, kind: "informe", agent: "Reishi", responsible: "Martín Salazar", summary: "Informe con cartera, caja, presupuestos y decisiones solicitadas. Se comparte solo tras aprobación.", body: reportBody, sourceIds: allDocs.slice(0, 5), module: "comites" });
                     setSent(true);
                   }}
                 >

@@ -96,20 +96,56 @@ export class BrowserTextToSpeech implements TextToSpeech {
     return typeof window !== "undefined" && "speechSynthesis" in window;
   }
 
+  /** Referencias vivas: Chrome descarta utterances sin referencia y corta la lectura */
+  private queue: SpeechSynthesisUtterance[] = [];
+  private keepAlive: ReturnType<typeof setInterval> | null = null;
+  private session = 0;
+
   speak(text: string, o: { rate: number; volume: number; onStart?: () => void; onEnd?: () => void }) {
     if (!this.supported()) return;
     const s = window.speechSynthesis;
-    s.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = "es-CO";
+    this.cancel();
+    const session = ++this.session;
     const voice = s.getVoices().find((v) => v.lang.toLowerCase().startsWith("es"));
-    if (voice) u.voice = voice;
-    u.rate = o.rate;
-    u.volume = o.volume;
-    u.onstart = () => o.onStart?.();
-    u.onend = () => o.onEnd?.();
-    u.onerror = () => o.onEnd?.();
-    s.speak(u);
+    const chunks = splitForSpeech(text);
+    let started = false;
+    const finish = () => {
+      if (session !== this.session) return;
+      this.stopKeepAlive();
+      this.queue = [];
+      o.onEnd?.();
+    };
+    this.queue = chunks.map((chunk, i) => {
+      const u = new SpeechSynthesisUtterance(chunk);
+      u.lang = "es-CO";
+      if (voice) u.voice = voice;
+      u.rate = o.rate;
+      u.volume = o.volume;
+      u.onstart = () => {
+        if (!started && session === this.session) {
+          started = true;
+          o.onStart?.();
+        }
+      };
+      if (i === chunks.length - 1) u.onend = finish;
+      u.onerror = (e) => {
+        if (e.error !== "interrupted" && e.error !== "canceled") finish();
+      };
+      return u;
+    });
+    this.queue.forEach((u) => s.speak(u));
+    // Chrome detiene la síntesis tras ~15 s de habla continua: un pausa/reanuda periódico lo evita
+    this.keepAlive = setInterval(() => {
+      if (s.speaking && !s.paused) {
+        s.pause();
+        s.resume();
+      }
+    }, 10000);
+  }
+
+  private stopKeepAlive() {
+    if (this.keepAlive) clearInterval(this.keepAlive);
+    this.keepAlive = null;
   }
 
   pause() {
@@ -121,8 +157,35 @@ export class BrowserTextToSpeech implements TextToSpeech {
   }
 
   cancel() {
+    this.session++;
+    this.stopKeepAlive();
+    this.queue = [];
     if (this.supported()) window.speechSynthesis.cancel();
   }
+}
+
+/** Divide en frases cortas (máx. ~180 caracteres) para que el navegador lea todo el texto */
+export function splitForSpeech(text: string, max = 180) {
+  // Corta solo en signos seguidos de espacio para no partir cifras como $12.50
+  const sentences = text.replace(/\s+/g, " ").trim().split(/(?<=[.!?;:])\s+/);
+  const out: string[] = [];
+  for (const raw of sentences) {
+    const t = raw.trim();
+    if (!t) continue;
+    if (t.length <= max) {
+      out.push(t);
+      continue;
+    }
+    let cur = "";
+    for (const w of t.split(" ")) {
+      if ((cur + " " + w).trim().length > max) {
+        out.push(cur.trim());
+        cur = w;
+      } else cur += " " + w;
+    }
+    if (cur.trim()) out.push(cur.trim());
+  }
+  return out.length ? out : [text];
 }
 
 export const STT_ERROR_TEXT: Record<SttError, string> = {

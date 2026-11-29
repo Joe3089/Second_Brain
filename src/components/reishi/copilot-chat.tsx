@@ -44,15 +44,30 @@ const noop = () => () => {};
 const stt = new BrowserSpeechToText();
 const tts = new BrowserTextToSpeech();
 
+/** Texto completo que se lee en voz alta: el mismo contenido que se ve en pantalla */
 function spokenText(m: Msg) {
-  if (m.explain) return `${SCREEN_HELP[m.explain].title}. ${SCREEN_HELP[m.explain].summary}`;
+  if (m.explain) {
+    const h = SCREEN_HELP[m.explain];
+    return [`${h.title}.`, h.summary, `Cuándo usarla: ${h.whenToUse}`, ...h.options.map((o) => `${o.name}: ${o.what} ${o.consequence}`)].join(" ");
+  }
   const r = m.resolved;
   if (!r) return m.text;
-  if (r.mode === "full") return `${r.answer!.headline} Lo que falta: ${r.answer!.missing.join(" ")}`;
+  if (r.mode === "full") {
+    const a = r.answer!;
+    return [
+      "Hechos verificados.", ...a.findings.map((f) => f.text),
+      "Inferencia.", a.headline, ...a.risks.map((x) => `Riesgo: ${x}`),
+      "Recomendación.", ...a.actions.map((x) => `${x.label}.`),
+      "Datos faltantes.", ...a.missing,
+      `Confianza: ${r.confidenceText}`,
+      "Nada se ejecuta sin tu aprobación.",
+    ].join(" ");
+  }
   if (r.mode === "summary") return r.answer!.summaryAnswer ?? "";
-  if (r.mode === "denied") return `Amanita bloqueó esta respuesta porque usa ${r.blockedResource?.toLowerCase()}, que tu rol no puede ver.`;
-  return "No encontré evidencia en las fuentes autorizadas. Prefiero no adivinar.";
+  if (r.mode === "denied") return `Amanita bloqueó esta respuesta porque usa ${r.blockedResource?.toLowerCase()}, que tu rol no puede ver. Pide el dato agregado a la dirección financiera.`;
+  return "No encontré evidencia en las fuentes autorizadas para responder eso. Prefiero no adivinar. Indícame el cliente, la factura, el proveedor o el periodo exacto.";
 }
+
 
 export function CopilotChat({
   module,

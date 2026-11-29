@@ -127,7 +127,14 @@ function Bandeja() {
                     <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden border-t border-line">
                       <div className="space-y-4 p-4">
                         <p className="text-sm text-ink-soft">{a.summary}</p>
-                        {a.body && <pre className="whitespace-pre-wrap rounded-xl border border-line bg-canvas p-3 font-sans text-sm leading-relaxed text-ink-soft">{a.body}</pre>}
+                        {a.body ? (
+                          <div>
+                            <div className="eyebrow mb-2">{a.kind === "informe" ? "Informe completo" : "Contenido"}</div>
+                            <pre className="max-h-[60vh] overflow-y-auto whitespace-pre-wrap break-words rounded-xl border border-line bg-canvas p-4 font-sans text-sm leading-relaxed text-ink-soft">{a.body}</pre>
+                          </div>
+                        ) : a.kind === "informe" ? (
+                          <p className="text-xs text-ink-faint">Esta propuesta se creó antes de adjuntar el texto. Vuelve a prepararla desde {a.module === "comites" ? "Comités financieros" : "su módulo"} para verla completa.</p>
+                        ) : null}
                         <div>
                           <div className="eyebrow mb-2">Evidencia</div>
                           <Sources ids={a.sourceIds} />

@@ -76,14 +76,14 @@ function Fuentes() {
                   {locked ? (
                     <div className="mt-4 flex items-center gap-2 rounded-xl border border-line p-3 text-sm text-ink-faint"><Lock className="size-4 text-gold" /> Valores ocultos por Amanita para tu rol.</div>
                   ) : (
-                    <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-stretch gap-2">
-                      <div className="rounded-xl border border-danger/25 bg-danger-wash/30 p-3">
-                        <div className="num font-heading text-xl font-semibold text-danger">{c.a.value}</div>
+                    <div className="mt-4 grid grid-cols-1 items-stretch gap-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+                      <div className="min-w-0 rounded-xl border border-danger/25 bg-danger-wash/30 p-3">
+                        <div className="num break-words font-heading text-lg font-semibold leading-snug text-danger xl:text-xl">{c.a.value}</div>
                         <div className="mt-2"><SourceChip id={c.a.sourceId} compact /></div>
                       </div>
-                      <div className="grid place-items-center"><ArrowLeftRight className="size-4 text-ink-faint" /></div>
-                      <div className="rounded-xl border border-moss-deep/40 bg-moss-wash/30 p-3">
-                        <div className="num font-heading text-xl font-semibold text-moss">{c.b.value}</div>
+                      <div className="grid place-items-center"><ArrowLeftRight className="size-4 rotate-90 text-ink-faint sm:rotate-0" /></div>
+                      <div className="min-w-0 rounded-xl border border-moss-deep/40 bg-moss-wash/30 p-3">
+                        <div className="num break-words font-heading text-lg font-semibold leading-snug text-moss xl:text-xl">{c.b.value}</div>
                         <div className="mt-2"><SourceChip id={c.b.sourceId} compact /></div>
                       </div>
                     </div>

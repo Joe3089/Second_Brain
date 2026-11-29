@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test:e2e": "node tests/e2e/regresion-errores.cjs"
+    "test:e2e": "node tests/e2e/regresion-errores.cjs && node tests/e2e/regresion-errores-2.cjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
