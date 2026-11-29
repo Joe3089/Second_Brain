@@ -1,26 +1,149 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@custom-variant dark (&:is(.dark *));
 
+/* Mycelium brand kit · Forest Floor (dark = espacio empresarial).
+   Valores tomados de color/mycelium-colors.css del kit oficial. */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-inter);
+  --font-heading: var(--font-inter-tight);
+  --font-mono: var(--font-jetbrains);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+
+  /* tokens de marca */
+  --color-canvas: #0b0a07;
+  --color-surface: #15140f;
+  --color-surface-2: #1c1b16;
+  --color-line: #26241f;
+  --color-line-strong: #3e3b34;
+  --color-ink: #fbf9f6;
+  --color-ink-soft: #b5ad9c;
+  --color-ink-faint: #968f7e;
+  --color-moss: #a8b59a;
+  --color-moss-hover: #c8d0bd;
+  --color-moss-deep: #6b7d57;
+  --color-moss-wash: #2d3924;
+  --color-gold: #e6d18a;
+  --color-gold-wash: #403921;
+  --color-danger: #f4a4a4;
+  --color-danger-wash: #3e2323;
+  --color-signal: #5eead4;
+  --color-signal-wash: #21403b;
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+:root {
+  --radius: 0.75rem;
+  --background: #0b0a07;
+  --foreground: #fbf9f6;
+  --card: #15140f;
+  --card-foreground: #fbf9f6;
+  --popover: #15140f;
+  --popover-foreground: #fbf9f6;
+  --primary: #a8b59a;
+  --primary-foreground: #0b0a07;
+  --secondary: #26241f;
+  --secondary-foreground: #fbf9f6;
+  --muted: #26241f;
+  --muted-foreground: #b5ad9c;
+  --accent: #2d3924;
+  --accent-foreground: #fbf9f6;
+  --destructive: #f4a4a4;
+  --border: #26241f;
+  --input: #3e3b34;
+  --ring: #a8b59a;
+  color-scheme: dark;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply bg-background;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-feature-settings: "cv11", "ss01";
+  }
+  h1, h2, h3, h4 {
+    @apply font-heading tracking-tight;
+  }
+  ::selection {
+    background: #2d3924;
+    color: #fbf9f6;
+  }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: #26241f; border-radius: 999px; border: 2px solid #0b0a07; }
+  ::-webkit-scrollbar-track { background: transparent; }
+}
+
+@layer components {
+  .eyebrow {
+    @apply font-mono text-[11px] uppercase tracking-[0.14em] text-moss;
+  }
+  .card {
+    @apply rounded-2xl border border-line bg-surface;
+  }
+  .card-hover {
+    @apply transition-colors duration-200 hover:border-line-strong;
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+  .grain {
+    background-image:
+      radial-gradient(1200px 500px at 85% -10%, rgba(168, 181, 154, 0.07), transparent 60%),
+      radial-gradient(800px 400px at -10% 110%, rgba(168, 181, 154, 0.045), transparent 60%);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Pulso de recuperación (teal solo en momentos de señal) */
+@keyframes signal-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(94, 234, 212, 0.45); }
+  70% { box-shadow: 0 0 0 8px rgba(94, 234, 212, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(94, 234, 212, 0); }
+}
+.signal-dot {
+  animation: signal-pulse 2s infinite;
+}
+@keyframes dash-flow {
+  to { stroke-dashoffset: -24; }
+}
+.flow-line {
+  stroke-dasharray: 4 8;
+  animation: dash-flow 1.2s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
 }
