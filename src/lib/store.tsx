@@ -29,7 +29,8 @@ interface Store {
 const Ctx = createContext<Store | null>(null);
 const LS = "mycelium-finance-demo-v1";
 
-let seq = 1000;
+// Semilla temporal para no repetir IDs tras recargar con estado persistido
+let seq = Math.floor(Date.now() / 1000) % 90000;
 const uid = (p: string) => `${p}-${++seq}`;
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
@@ -41,15 +42,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [sourceId, setSourceId] = useState<string | null>(null);
   const [handled, setHandled] = useState<Record<string, string>>({});
 
-  // Preferencias en localStorage (solo rol y onboarding)
+  // Estado de la demo en localStorage: rol, onboarding, bandeja y auditoría (datos simulados)
   useEffect(() => {
     try {
       const raw = localStorage.getItem(LS);
       if (raw) {
-        const p = JSON.parse(raw) as { role?: RoleId; onboarded?: boolean };
+        const p = JSON.parse(raw) as { role?: RoleId; onboarded?: boolean; approvals?: Approval[]; audit?: AuditEntry[]; handled?: Record<string, string> };
         // eslint-disable-next-line react-hooks/set-state-in-effect
         if (p.role && PERMISSIONS[p.role]) setRoleState(p.role);
         if (p.onboarded) setOnboarded(true);
+        if (Array.isArray(p.approvals)) setApprovals(p.approvals);
+        if (Array.isArray(p.audit)) setAudit(p.audit);
+        if (p.handled && typeof p.handled === "object") setHandled(p.handled);
       }
     } catch {
       /* preferencias corruptas: se ignoran */
@@ -59,8 +63,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!ready) return;
-    localStorage.setItem(LS, JSON.stringify({ role, onboarded }));
-  }, [role, onboarded, ready]);
+    localStorage.setItem(LS, JSON.stringify({ role, onboarded, approvals, audit: audit.slice(0, 300), handled }));
+  }, [role, onboarded, approvals, audit, handled, ready]);
 
   const log = useCallback((e: Omit<AuditEntry, "id" | "at">) => {
     setAudit((a) => [{ ...e, id: uid("AU"), at: new Date().toISOString() }, ...a]);

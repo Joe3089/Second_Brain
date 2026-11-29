@@ -38,7 +38,7 @@ npm run dev     # http://localhost:3000
 npm run build && npm start
 ```
 
-No requiere variables de entorno. El rol y el estado del onboarding se guardan en `localStorage`. Para volver al onboarding, usa «Reiniciar demo» en la barra lateral.
+No requiere variables de entorno. El rol, el onboarding, la Bandeja y la auditoría se guardan en `localStorage` del navegador. Para volver al onboarding, usa «Reiniciar demo» en la barra lateral.
 
 ## Stack
 
